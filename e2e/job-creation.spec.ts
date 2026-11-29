@@ -1,3 +1,4 @@
+import { adminClient } from './helpers/member'
 import { test, expect } from '@playwright/test'
 import type { Page, Locator } from '@playwright/test'
 
@@ -80,9 +81,7 @@ test('member creates a job with logistics and uses success/copy actions', async 
   await page.getByRole('option', { name: '2/3 Hybrid' }).click()
 
   await page.getByTestId('jc-shift').click()
-  await page
-    .getByRole('option', { name: 'Standard (9 AM - 5 PM)' })
-    .click()
+  await page.getByRole('option', { name: 'Standard (9 AM - 5 PM)' }).click()
 
   await page.getByTestId('jc-travel').click()
   await page.getByRole('option', { name: 'Yes' }).click()
@@ -90,6 +89,32 @@ test('member creates a job with logistics and uses success/copy actions', async 
   await page.getByRole('option', { name: '25% - 50%' }).click()
 
   await page.getByTestId('job-description-input').fill(JD_TEXT)
+
+  // Changing layouts must retain entered logistics and expose the right controls.
+  await page.getByTestId('jc-location-mode').click()
+  await page
+    .getByRole('option', { name: 'Remote (Anywhere)', exact: true })
+    .click()
+  await expect(page.getByTestId('jc-location-details')).toHaveCount(0)
+  await expect(page.getByTestId('jc-hybrid')).toHaveCount(0)
+  await page.getByTestId('jc-location-mode').click()
+  await page
+    .getByRole('option', { name: 'Work From office', exact: true })
+    .click()
+  await expect(page.getByTestId('jc-location-details')).toHaveValue('Bengaluru')
+  await page.getByTestId('jc-location-mode').click()
+  await page.getByRole('option', { name: 'Hybrid', exact: true }).click()
+  await expect(page.getByTestId('jc-hybrid')).toContainText('2/3 Hybrid')
+  await page.getByTestId('jc-shift').click()
+  await page.getByRole('option', { name: 'Custom', exact: true }).click()
+  await advanceWizard(dialog)
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'Select custom shift start and end times.',
+  )
+  await page.getByTestId('jc-shift-start').click()
+  await page.getByRole('option', { name: /^22:00/ }).click()
+  await page.getByTestId('jc-shift-end').click()
+  await page.getByRole('option', { name: /^06:00/ }).click()
 
   // Step 2 → 3 runs parse.
   await advanceWizard(dialog)
@@ -132,6 +157,23 @@ test('member creates a job with logistics and uses success/copy actions', async 
 
   const success = page.getByTestId('job-creation-success-dialog')
   await expect(success).toBeVisible()
+
+  const { data: created, error: readError } = await adminClient()
+    .from('jobs')
+    .select('screening_interview_information')
+    .eq('title', uniqueTitle)
+    .single()
+  expect(readError).toBeNull()
+  expect(created?.screening_interview_information).toEqual({
+    expected_joining_date: 'In 1-2 Months',
+    job_type: {
+      mode: 'Hybrid',
+      location: 'Bengaluru',
+      work_arrangement: '2 days WFO / 3 days WFH',
+    },
+    shift_timings: { start: '22:00', end: '06:00' },
+    travel_requirements: '25% - 50%',
+  })
   await expect(page.getByTestId('success-forwarding-email')).not.toHaveValue('')
 
   await page.getByTestId('copy-success-forwarding-email').click()
@@ -153,14 +195,19 @@ test('member creates a job with logistics and uses success/copy actions', async 
     /created|saved/i,
     { timeout: 30_000 },
   )
-  await formDialog.locator('form').getByRole('button', { name: 'Close' }).click()
+  await formDialog
+    .locator('form')
+    .getByRole('button', { name: 'Close' })
+    .click()
   await expect(formDialog).not.toBeVisible()
 
   await expect(page.getByTestId('success-form-link')).toBeVisible()
   await page.getByTestId('copy-success-form-link').click()
-  await expect(success.getByText(/form link copied to clipboard/i)).toBeVisible({
-    timeout: 10_000,
-  })
+  await expect(success.getByText(/form link copied to clipboard/i)).toBeVisible(
+    {
+      timeout: 10_000,
+    },
+  )
 
   await page.getByTestId('success-dialog-done').click()
   await expect(success).not.toBeVisible()
@@ -173,7 +220,9 @@ test('member creates a job with logistics and uses success/copy actions', async 
   await jobCard.getByTestId('copy-apply-link').click()
 })
 
-test('job creation is gated by canCreateJob at the button', async ({ page }) => {
+test('job creation is gated by canCreateJob at the button', async ({
+  page,
+}) => {
   await signIn(page)
   const createButton = page.getByTestId('create-job-button')
   await expect(createButton).toBeVisible()

@@ -92,6 +92,13 @@ test.describe('reachout templates + form customization', () => {
       page.getByRole('heading', { name: 'Customize Application Form' }),
     ).toBeVisible()
 
+    const preview = page.getByTestId('form-preview')
+    const phonePreview = preview.getByLabel(/Phone Number/)
+    await expect(phonePreview).toHaveAttribute('type', 'text')
+    await expect(phonePreview).toHaveAttribute('inputmode', 'tel')
+    await phonePreview.fill('+15551234567')
+    await expect(phonePreview).toHaveValue('+15551234567')
+
     const addGithub = page.getByTestId('add-question-github')
     if (await addGithub.isVisible()) {
       await clickUntilEffect(

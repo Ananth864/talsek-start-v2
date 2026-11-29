@@ -44,9 +44,7 @@ test('member edits job requirements after creation', async ({ page }) => {
   await expect(dialog).toBeVisible()
 
   // Resume-only path — no logistics required for this edit journey.
-  await dialog
-    .getByRole('button', { name: /Resume Screening Only/i })
-    .click()
+  await dialog.getByRole('button', { name: /Resume Screening Only/i }).click()
   await advanceWizard(dialog)
 
   const uniqueTitle = `E2E Req Edit ${Date.now()}`
@@ -127,7 +125,9 @@ test('member edits job requirements after creation', async ({ page }) => {
   await expect(detail.getByTestId('save-job-requirements')).toBeVisible()
 
   const preferredPanel = detail.getByTestId('job-requirements-preferred')
-  const preferredRows = preferredPanel.locator('[data-testid^="requirement-row-"]')
+  const preferredRows = preferredPanel.locator(
+    '[data-testid^="requirement-row-"]',
+  )
   const preferredCount = await preferredRows.count()
   expect(preferredCount).toBeGreaterThanOrEqual(2)
   const excludeId = await preferredRows
@@ -154,6 +154,7 @@ test('member edits job requirements after creation', async ({ page }) => {
   const newPreferredId = await newPreferredRow
     .getAttribute('data-testid')
     .then((id) => id!.replace('requirement-row-', ''))
+  expect(newPreferredId).not.toBe(excludeId)
   await detail
     .getByTestId(`requirement-text-${newPreferredId}`)
     .fill('Preferred C — added after create')
@@ -165,14 +166,14 @@ test('member edits job requirements after creation', async ({ page }) => {
   const includedCounts = detail.getByText(/\d+ included/)
   await expect(includedCounts).toHaveCount(2)
   await expect(includedCounts.nth(0)).toHaveText(`${preferredCount} included`)
-  await expect(includedCounts.nth(1)).toHaveText(
-    `${nonNegCount - 1} included`,
-  )
-  await expect(detail.getByText('Preferred C — added after create')).toBeVisible()
-  await expect(detail.getByText('Preferred B — will exclude')).toBeVisible()
+  await expect(includedCounts.nth(1)).toHaveText(`${nonNegCount - 1} included`)
   await expect(
-    detail.getByText('Non-negotiable B — will remove'),
-  ).toHaveCount(0)
+    detail.getByText('Preferred C — added after create'),
+  ).toBeVisible()
+  await expect(detail.getByText('Preferred B — will exclude')).toBeVisible()
+  await expect(detail.getByText('Non-negotiable B — will remove')).toHaveCount(
+    0,
+  )
 
   await page.keyboard.press('Escape')
   await expect(detail).toHaveCount(0)
@@ -192,12 +193,13 @@ test('member edits job requirements after creation', async ({ page }) => {
     await expect(page.getByTestId('job-detail')).toBeVisible({ timeout: 3_000 })
   }).toPass({ timeout: 25_000 })
   const reopened = page.getByTestId('job-detail')
+  await expect(
+    reopened.getByTestId(`requirement-row-${excludeId}`),
+  ).toContainText('Preferred B')
   const reopenedCounts = reopened.getByText(/\d+ included/)
   await expect(reopenedCounts).toHaveCount(2)
   await expect(reopenedCounts.nth(0)).toHaveText(`${preferredCount} included`)
-  await expect(reopenedCounts.nth(1)).toHaveText(
-    `${nonNegCount - 1} included`,
-  )
+  await expect(reopenedCounts.nth(1)).toHaveText(`${nonNegCount - 1} included`)
   await expect(
     reopened.getByText('Preferred C — added after create'),
   ).toBeVisible()

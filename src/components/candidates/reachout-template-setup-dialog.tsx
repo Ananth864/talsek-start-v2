@@ -1,3 +1,4 @@
+import { InputField } from '#/components/forms/fields'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { Button } from '#/components/ui/button'
@@ -9,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '#/components/ui/dialog'
-import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Textarea } from '#/components/ui/textarea'
 import {
@@ -133,26 +133,24 @@ export function ReachoutTemplateSetupDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="setup-reply-to">Reply-To Email</Label>
-            <Input
-              id="setup-reply-to"
-              type="email"
-              value={replyToEmail}
-              onChange={(e) => setReplyToEmail(e.target.value)}
-              placeholder="your-email@company.com"
-              data-testid="setup-reply-to"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="setup-subject">Subject Line</Label>
-            <Input
-              id="setup-subject"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              data-testid="setup-subject"
-            />
-          </div>
+          <InputField
+            label="Reply-To Email"
+            containerClassName="space-y-2"
+            id="setup-reply-to"
+            type="email"
+            value={replyToEmail}
+            onChange={(e) => setReplyToEmail(e.target.value)}
+            placeholder="your-email@company.com"
+            data-testid="setup-reply-to"
+          />
+          <InputField
+            label="Subject Line"
+            containerClassName="space-y-2"
+            id="setup-subject"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            data-testid="setup-subject"
+          />
           <div className="space-y-2">
             <Label htmlFor="setup-body">Message Body</Label>
             <Textarea

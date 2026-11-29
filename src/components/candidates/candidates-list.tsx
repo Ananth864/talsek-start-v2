@@ -1,3 +1,4 @@
+import { ShortlistDialog } from '#/components/reachout/shortlist-dialog'
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronDown, Filter } from 'lucide-react'
 import { useJobApplications } from '#/hooks/use-job-applications'
@@ -10,10 +11,7 @@ import { useReachoutTemplates } from '#/hooks/use-reachout-templates'
 import { useCandidateListView } from '#/hooks/use-candidate-list-view'
 import { useCreditBalance, useServiceRates } from '#/hooks/use-billing'
 import { nextStageForApplication } from '#/lib/candidate-stage-navigation'
-import {
-  FILTER_OPTIONS,
-  filterCandidates,
-} from '#/lib/candidate-filters'
+import { FILTER_OPTIONS, filterCandidates } from '#/lib/candidate-filters'
 import type { CandidateFilter } from '#/lib/candidate-filters'
 import { templateKindForNextStage } from '#/lib/email-template-engine'
 import {
@@ -36,12 +34,10 @@ import {
 } from '#/components/ui/dropdown-menu'
 import { BulkActionConfirmBar } from '#/components/bulk/bulk-action-confirm-bar'
 import { BulkActionDropdown } from '#/components/bulk/bulk-action-dropdown'
-import { BulkShortlistDialog } from '#/components/bulk/bulk-shortlist-dialog'
 import { BulkRejectDialog } from '#/components/bulk/bulk-reject-dialog'
 import { InsufficientCreditsModal } from '#/components/billing/insufficient-credits-modal'
 import { StageTabs } from './stage-tabs'
 import { CandidateCard } from './candidate-card'
-import { ShortlistConfirmationDialog } from './shortlist-confirmation-dialog'
 import { ReachoutTemplateSetupDialog } from './reachout-template-setup-dialog'
 import type { JobWithCompanyRow } from '#/server/fn/jobs'
 
@@ -68,10 +64,11 @@ export function CandidatesList({
   activeStageId,
   onStageChange,
 }: CandidatesListProps) {
-  const { data: applications = [], isLoading, error } = useJobApplications(
-    job.id,
-    companyId,
-  )
+  const {
+    data: applications = [],
+    isLoading,
+    error,
+  } = useJobApplications(job.id, companyId)
   const { data: stages = [] } = useJobStages(job.id, companyId)
   const { viewMode } = useCandidateListView(userId)
   const shortlist = useShortlistActions({
@@ -449,7 +446,9 @@ export function CandidatesList({
 
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
         {isLoading ? (
-          <p className="p-4 text-sm text-muted-foreground">Loading candidates…</p>
+          <p className="p-4 text-sm text-muted-foreground">
+            Loading candidates…
+          </p>
         ) : error ? (
           <p className="p-4 text-sm text-destructive">
             Error loading candidates: {error.message}
@@ -469,9 +468,7 @@ export function CandidatesList({
             data-testid="candidate-cards"
             data-layout={viewMode}
             className={
-              viewMode === 'grid'
-                ? 'grid gap-4'
-                : 'flex flex-col gap-4'
+              viewMode === 'grid' ? 'grid gap-4' : 'flex flex-col gap-4'
             }
             style={
               viewMode === 'grid'
@@ -483,7 +480,10 @@ export function CandidatesList({
             }
           >
             {visible.map((app) => (
-              <li key={app.id} className={viewMode === 'grid' ? 'min-h-0' : undefined}>
+              <li
+                key={app.id}
+                className={viewMode === 'grid' ? 'min-h-0' : undefined}
+              >
                 <CandidateCard
                   application={app}
                   job={job}
@@ -492,7 +492,9 @@ export function CandidatesList({
                   canSendReachout={canSendReachout}
                   isShortlisting={shortlist.shortlistingId === app.id}
                   shortlistError={shortlist.actionErrorFor(app.id)}
-                  onShortlist={() => void shortlist.handleShortlistClick(app.id)}
+                  onShortlist={() =>
+                    void shortlist.handleShortlistClick(app.id)
+                  }
                   selection={
                     bulkState.isBulkMode
                       ? {
@@ -517,9 +519,7 @@ export function CandidatesList({
           }
         }}
         kind={
-          isBulkTemplateSetupOpen
-            ? bulkTemplateType
-            : shortlist.templateType
+          isBulkTemplateSetupOpen ? bulkTemplateType : shortlist.templateType
         }
         template={
           (isBulkTemplateSetupOpen
@@ -538,7 +538,7 @@ export function CandidatesList({
         }}
       />
 
-      <ShortlistConfirmationDialog
+      <ShortlistDialog
         open={shortlist.isShortlistModalOpen}
         onOpenChange={shortlist.setIsShortlistModalOpen}
         candidateName={shortlistCandidateName}
@@ -553,7 +553,7 @@ export function CandidatesList({
         requireInterviewLink={shortlist.templateType === 'interview'}
       />
 
-      <BulkShortlistDialog
+      <ShortlistDialog
         open={isBulkShortlistOpen}
         onOpenChange={setIsBulkShortlistOpen}
         candidateCount={bulkState.selectedCount}

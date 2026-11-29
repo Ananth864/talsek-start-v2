@@ -1,3 +1,5 @@
+import type { FormQuestion } from '../src/integrations/supabase/types'
+import { AVAILABLE_ADDITIONAL_QUESTIONS } from '../src/lib/form-questions-shared'
 import { adminClient, signIn } from './helpers/member'
 import { test, expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
@@ -36,7 +38,10 @@ startxref
   return Buffer.from(text, 'utf8')
 }
 
-async function ensureFormTokenForJob(jobId: string): Promise<{
+async function ensureFormTokenForJob(
+  jobId: string,
+  questions: FormQuestion[] = [],
+): Promise<{
   token: string
   companyId: string
 }> {
@@ -59,7 +64,9 @@ async function ensureFormTokenForJob(jobId: string): Promise<{
     .limit(1)
     .maybeSingle()
   if (!stage) {
-    throw new Error('Job has no stages — create a Job with stages before apply E2E')
+    throw new Error(
+      'Job has no stages — create a Job with stages before apply E2E',
+    )
   }
 
   const { data: existing } = await admin
@@ -73,14 +80,13 @@ async function ensureFormTokenForJob(jobId: string): Promise<{
   const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
 
   if (existing?.form_url_token) {
-    // Force an empty job-specific snapshot so the apply form is mandatory-only
-    // (name/email/phone/resume) — avoids template custom questions blocking E2E.
+    // Use a job-specific snapshot so the fixture is independent of company templates.
     await admin
       .from('job_form_configs')
       .update({
         is_enabled: true,
         expires_at: future,
-        questions: [],
+        questions,
         custom_question_text: {},
       })
       .eq('id', existing.id)
@@ -104,7 +110,7 @@ async function ensureFormTokenForJob(jobId: string): Promise<{
     form_url_token: token,
     is_enabled: true,
     expires_at: future,
-    questions: [],
+    questions,
     custom_question_text: {},
   })
   if (insertError) {
@@ -137,7 +143,20 @@ test('applicant applies by form token and pipeline activates the card', async ({
   const jobId = new URL(page.url()).searchParams.get('jobId')
   expect(jobId).toBeTruthy()
 
-  const { token } = await ensureFormTokenForJob(jobId!)
+  const { token } = await ensureFormTokenForJob(jobId!, [
+    ...AVAILABLE_ADDITIONAL_QUESTIONS.filter((q) =>
+      ['salary', 'relocation'].includes(q.baseId),
+    ),
+    {
+      id: 'customQuestion_shared',
+      baseId: 'customQuestion',
+      type: 'text',
+      label: 'Describe a project',
+      required: false,
+      isMandatory: false,
+      isCustom: true,
+    },
+  ])
 
   // Public apply surface — no Member session required.
   await page.context().clearCookies()
@@ -149,11 +168,22 @@ test('applicant applies by form token and pipeline activates the card', async ({
   await page.getByTestId('apply-name').fill('E2E Apply Candidate')
   await page.getByTestId('apply-email').fill(email)
   await page.getByTestId('apply-phone').fill('+15551234567')
+  const salary = page.getByLabel('Expected Salary', { exact: true })
+  await expect(salary).toHaveAttribute('type', 'number')
+  await salary.fill('123000.5')
+  await page.getByLabel('Are you willing to Relocate?', { exact: true }).click()
+  await page.getByRole('option', { name: 'Yes', exact: true }).click()
+  const customAnswer = page.getByLabel('Describe a project *', { exact: true })
+  await customAnswer.fill(Array(151).fill('word').join(' '))
+  await expect(page.getByText('151 / 150 words', { exact: true })).toBeVisible()
 
   const pdfPath = join(tmpdir(), `e2e-apply-${Date.now()}.pdf`)
   writeFileSync(pdfPath, minimalPdf())
   try {
     await page.getByTestId('apply-resume').setInputFiles(pdfPath)
+    await expect(page.getByTestId('apply-submit')).toBeDisabled()
+    await customAnswer.fill('Built a reliable workflow')
+    await expect(page.getByTestId('apply-submit')).toBeEnabled()
     await page.getByTestId('apply-submit').click()
     await expect(page.getByTestId('apply-success')).toBeVisible({
       timeout: 90_000,
@@ -184,4 +214,22 @@ test('applicant applies by form token and pipeline activates the card', async ({
   await expect(
     page.getByTestId('candidate-card').filter({ hasText: email }),
   ).toContainText(/E2E Pipeline Candidate/i)
+  const { data: candidate, error: candidateError } = await adminClient()
+    .from('candidates')
+    .select('id')
+    .eq('email', email)
+    .single()
+  expect(candidateError).toBeNull()
+  expect(candidate).not.toBeNull()
+  const { data: submission, error: submissionError } = await adminClient()
+    .from('form_submissions')
+    .select('submission_data')
+    .eq('candidate_id', candidate!.id)
+    .single()
+  expect(submissionError).toBeNull()
+  expect(submission?.submission_data).toMatchObject({
+    salary: 123000.5,
+    relocation: 'Yes',
+    customQuestion_shared: 'Built a reliable workflow',
+  })
 })

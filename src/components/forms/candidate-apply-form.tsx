@@ -1,16 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { FormQuestion } from '#/integrations/supabase/types'
 import { Button } from '#/components/ui/button'
-import { Input } from '#/components/ui/input'
-import { Label } from '#/components/ui/label'
-import { Textarea } from '#/components/ui/textarea'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '#/components/ui/select'
+import { InputField } from './fields'
+import { QuestionField } from './question-field'
 import { supabaseBrowser } from '#/lib/supabase'
 import {
   prepareFormResumeUpload,
@@ -218,88 +210,27 @@ export function CandidateApplyForm({
         const value = values[q.id] ?? ''
 
         return (
-          <div key={q.id} className="space-y-2">
-            <Label htmlFor={q.id}>
-              {label}
-              {q.required ? ' *' : ''}
-            </Label>
-
-            {q.type === 'select' && q.options?.length ? (
-              <Select
-                value={value}
-                onValueChange={(next) => setField(q.id, next)}
-                disabled={isExpired || loading}
-              >
-                <SelectTrigger id={q.id} className="w-full">
-                  <SelectValue placeholder={q.placeholder ?? 'Select…'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {q.options.map((opt) => (
-                    <SelectItem key={opt} value={opt}>
-                      {opt}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : q.isCustom || (q.type === 'text' && q.baseId !== 'name') ? (
-              <Textarea
-                id={q.id}
-                value={value}
-                placeholder={q.placeholder}
-                disabled={isExpired || loading}
-                onChange={(e) => setField(q.id, e.target.value)}
-                rows={q.isCustom ? 4 : 2}
-              />
-            ) : (
-              <Input
-                id={q.id}
-                type={
-                  q.type === 'email' ? 'email' : q.type === 'url' ? 'url' : 'text'
-                }
-                inputMode={q.baseId === 'phone' ? 'tel' : undefined}
-                value={value}
-                placeholder={
-                  q.baseId === 'phone'
-                    ? (q.placeholder ?? '+1234567890')
-                    : q.placeholder
-                }
-                disabled={isExpired || loading}
-                onChange={(e) => setField(q.id, e.target.value)}
-                data-testid={
-                  q.baseId === 'name'
-                    ? 'apply-name'
-                    : q.baseId === 'email'
-                      ? 'apply-email'
-                      : q.baseId === 'phone'
-                        ? 'apply-phone'
-                        : undefined
-                }
-              />
-            )}
-
-            {q.isCustom ? (
-              <p className="text-xs text-muted-foreground">
-                {countWords(value)} / 150 words
-              </p>
-            ) : null}
-          </div>
+          <QuestionField
+            key={q.id}
+            question={q}
+            label={label}
+            value={value}
+            disabled={isExpired || loading}
+            onChange={(next) => setField(q.id, next)}
+          />
         )
       })}
 
-      <div className="space-y-2">
-        <Label htmlFor="resume">Resume (PDF) *</Label>
-        <Input
-          id="resume"
-          type="file"
-          accept="application/pdf,.pdf"
-          disabled={isExpired || loading}
-          data-testid="apply-resume"
-          onChange={(e) => setResumeFile(e.target.files?.[0] ?? null)}
-        />
-        <p className="text-xs text-muted-foreground">
-          PDF only. Max size: 1024 KB.
-        </p>
-      </div>
+      <InputField
+        id="resume"
+        label="Resume (PDF) *"
+        type="file"
+        accept="application/pdf,.pdf"
+        disabled={isExpired || loading}
+        data-testid="apply-resume"
+        onChange={(e) => setResumeFile(e.target.files?.[0] ?? null)}
+        description="PDF only. Max size: 1024 KB."
+      />
 
       {formError ? (
         <div

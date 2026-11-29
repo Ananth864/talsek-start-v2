@@ -1,3 +1,5 @@
+import { RequirementListEditor as RequirementItemsEditor } from './requirement-list-editor'
+import { InputField, SelectField } from '#/components/forms/fields'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -7,20 +9,24 @@ import {
   Check,
   FileText,
   Loader2,
-  Minus,
-  Plus,
   Video,
 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '#/components/ui/dialog'
 import { Button } from '#/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
-import { Input } from '#/components/ui/input'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '#/components/ui/card'
 import { Label } from '#/components/ui/label'
 import { Textarea } from '#/components/ui/textarea'
 import { Switch } from '#/components/ui/switch'
@@ -61,15 +67,11 @@ import {
   logisticsParseContext,
   validateLogisticsForParse,
 } from '#/lib/job-creation-shared'
+import type { JobLogisticsFields, ServiceType } from '#/lib/job-creation-shared'
 import type {
-  ExpectedJoiningDate,
-  JobLogisticsFields,
-  LocationMode,
-  ServiceType,
-  ShiftTimingsType,
-  TravelRequired,
-} from '#/lib/job-creation-shared'
-import type { FormQuestion, ParsedJobDataJson } from '#/integrations/supabase/types'
+  FormQuestion,
+  ParsedJobDataJson,
+} from '#/integrations/supabase/types'
 import type { CreateJobInput, JobWithCompanyRow } from '#/server/fn/jobs'
 
 type SalaryCurrency = keyof typeof SALARY_CURRENCY_PREFIX
@@ -117,7 +119,8 @@ export function JobCreationDialog({
   const [salaryRange, setSalaryRange] = useState('')
   const [salaryCurrency, setSalaryCurrency] = useState<SalaryCurrency>('USD')
   const [serviceType, setServiceType] = useState<ServiceType>('resume_only')
-  const [logistics, setLogistics] = useState<JobLogisticsFields>(DEFAULT_LOGISTICS)
+  const [logistics, setLogistics] =
+    useState<JobLogisticsFields>(DEFAULT_LOGISTICS)
   const [jobDescription, setJobDescription] = useState('')
   const [preferred, setPreferred] = useState<string[]>([])
   const [nonNegotiables, setNonNegotiables] = useState<string[]>([])
@@ -445,28 +448,26 @@ export function JobCreationDialog({
                           Key Details
                         </h3>
 
-                        <div className="flex flex-col gap-2">
-                          <Label htmlFor="jc-title">Job Title *</Label>
-                          <Input
-                            id="jc-title"
-                            value={title}
-                            onChange={(e) =>
-                              setTitle(e.target.value.slice(0, 40))
-                            }
-                            placeholder="e.g., Senior Software Engineer"
-                            maxLength={40}
-                          />
-                        </div>
+                        <InputField
+                          label="Job Title *"
+                          containerClassName="flex flex-col gap-2"
+                          id="jc-title"
+                          value={title}
+                          onChange={(e) =>
+                            setTitle(e.target.value.slice(0, 40))
+                          }
+                          placeholder="e.g., Senior Software Engineer"
+                          maxLength={40}
+                        />
 
-                        <div className="flex flex-col gap-2">
-                          <Label htmlFor="jc-code">Job Code</Label>
-                          <Input
-                            id="jc-code"
-                            value={jobPostingLink}
-                            onChange={(e) => setJobPostingLink(e.target.value)}
-                            placeholder="ENG-2026-001"
-                          />
-                        </div>
+                        <InputField
+                          label="Job Code"
+                          containerClassName="flex flex-col gap-2"
+                          id="jc-code"
+                          value={jobPostingLink}
+                          onChange={(e) => setJobPostingLink(e.target.value)}
+                          placeholder="ENG-2026-001"
+                        />
 
                         {serviceType === 'resume_interview' ? (
                           <LogisticsFields
@@ -474,28 +475,26 @@ export function JobCreationDialog({
                             onChange={patchLogistics}
                           />
                         ) : (
-                          <div className="flex flex-col gap-2">
-                            <Label htmlFor="jc-location">Location</Label>
-                            <Input
-                              id="jc-location"
-                              value={location}
-                              onChange={(e) => setLocation(e.target.value)}
-                              placeholder="e.g. Bengaluru, IN"
-                            />
-                          </div>
+                          <InputField
+                            label="Location"
+                            containerClassName="flex flex-col gap-2"
+                            id="jc-location"
+                            value={location}
+                            onChange={(e) => setLocation(e.target.value)}
+                            placeholder="e.g. Bengaluru, IN"
+                          />
                         )}
 
                         <div className="flex items-end gap-2">
-                          <div className="flex min-w-0 flex-1 flex-col gap-2">
-                            <Label htmlFor="jc-salary">Yearly CTC</Label>
-                            <Input
-                              id="jc-salary"
-                              inputMode="numeric"
-                              value={salaryRange}
-                              onChange={(e) => setSalaryRange(e.target.value)}
-                              placeholder="120000"
-                            />
-                          </div>
+                          <InputField
+                            label="Yearly CTC"
+                            containerClassName="flex min-w-0 flex-1 flex-col gap-2"
+                            id="jc-salary"
+                            inputMode="numeric"
+                            value={salaryRange}
+                            onChange={(e) => setSalaryRange(e.target.value)}
+                            placeholder="120000"
+                          />
                           <div className="flex w-20 flex-col gap-2">
                             <Label htmlFor="jc-currency" className="sr-only">
                               Currency
@@ -671,29 +670,14 @@ export function JobCreationDialog({
       </Dialog>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent
-          data-testid="job-creation-confirm"
-          className="max-w-md border border-amber-200 bg-card shadow-xl dark:border-amber-400/40"
-        >
+        <DialogContent data-testid="job-creation-confirm" className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-amber-800 dark:text-amber-200">
-              Confirm Job Creation
-            </DialogTitle>
-            <div className="space-y-2 leading-relaxed text-foreground">
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-400/40 dark:bg-amber-900/20">
-                <div className="mb-2 font-medium text-amber-800 dark:text-amber-200">
-                  Please review before creating:
-                </div>
-                <ul className="list-inside list-disc space-y-1 text-sm text-amber-700 dark:text-amber-100">
-                  <li>Form configurations cannot be updated later</li>
-                  <li>Preferred requirements cannot be changed</li>
-                  <li>Non-negotiables cannot be modified</li>
-                </ul>
-              </div>
-              <div className="mt-3 text-sm text-muted-foreground">
-                Make sure all settings are correct before proceeding.
-              </div>
-            </div>
+            <DialogTitle>Confirm Job Creation</DialogTitle>
+            <DialogDescription>
+              Create {title.trim()} with the selected screening process and
+              application form settings. Requirements and form settings can be
+              edited later from Job details.
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex gap-3 sm:justify-stretch">
             <Button
@@ -877,6 +861,67 @@ function ServiceTypeCard({
   )
 }
 
+const LOGISTICS_SELECTS = {
+  expectedJoiningDate: {
+    id: 'jc-joining',
+    label: 'Joining date',
+    options: EXPECTED_JOINING_DATE_VALUES,
+  },
+  locationMode: {
+    id: 'jc-location-mode',
+    label: 'Location type',
+    options: LOCATION_MODE_VALUES,
+  },
+  workArrangement: {
+    id: 'jc-hybrid',
+    label: 'Hybrid arrangement',
+    options: HYBRID_WORK_ARRANGEMENT_VALUES,
+    placeholder: 'Select arrangement',
+    optionLabel: (value: string) =>
+      HYBRID_WORK_ARRANGEMENT_LABELS[
+        value as keyof typeof HYBRID_WORK_ARRANGEMENT_LABELS
+      ],
+  },
+  shiftTimingsType: {
+    id: 'jc-shift',
+    label: 'Shift',
+    options: SHIFT_TIMINGS_TYPE_VALUES,
+  },
+  travelRequired: {
+    id: 'jc-travel',
+    label: 'Travel required',
+    options: TRAVEL_REQUIRED_VALUES,
+  },
+  shiftStartTime: {
+    id: 'jc-shift-start',
+    label: 'Start time',
+    options: SHIFT_TIME_VALUES,
+    placeholder: 'Start',
+    optionLabel: formatShiftLabel,
+  },
+  shiftEndTime: {
+    id: 'jc-shift-end',
+    label: 'End time',
+    options: SHIFT_TIME_VALUES,
+    placeholder: 'End',
+    optionLabel: formatShiftLabel,
+  },
+  travelPercentage: {
+    id: 'jc-travel-pct',
+    label: 'Travel %',
+    options: TRAVEL_PERCENTAGE_VALUES,
+    placeholder: 'Select travel percentage',
+  },
+} satisfies {
+  [K in Exclude<keyof JobLogisticsFields, 'locationDetails'>]: {
+    id: string
+    label: string
+    options: readonly JobLogisticsFields[K][]
+    placeholder?: string
+    optionLabel?: (value: string) => string
+  }
+}
+
 function LogisticsFields({
   logistics,
   onChange,
@@ -884,6 +929,15 @@ function LogisticsFields({
   logistics: JobLogisticsFields
   onChange: (patch: Partial<JobLogisticsFields>) => void
 }) {
+  const select = (key: keyof typeof LOGISTICS_SELECTS) => (
+    <SelectField
+      {...LOGISTICS_SELECTS[key]}
+      value={logistics[key]}
+      data-testid={LOGISTICS_SELECTS[key].id}
+      onValueChange={(value) => onChange({ [key]: value })}
+    />
+  )
+  const hybrid = logistics.locationMode === 'Hybrid'
   return (
     <div
       data-testid="job-logistics-fields"
@@ -891,197 +945,33 @@ function LogisticsFields({
     >
       <p className="text-xs font-medium text-muted-foreground">Logistics</p>
       <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="jc-joining">Joining date</Label>
-          <Select
-            value={logistics.expectedJoiningDate}
-            onValueChange={(v) =>
-              onChange({ expectedJoiningDate: v as ExpectedJoiningDate })
-            }
-          >
-            <SelectTrigger id="jc-joining" data-testid="jc-joining">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {EXPECTED_JOINING_DATE_VALUES.map((v) => (
-                <SelectItem key={v} value={v}>
-                  {v}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="jc-location-mode">Location type</Label>
-          <Select
-            value={logistics.locationMode}
-            onValueChange={(v) =>
-              onChange({ locationMode: v as LocationMode })
-            }
-          >
-            <SelectTrigger id="jc-location-mode" data-testid="jc-location-mode">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {LOCATION_MODE_VALUES.map((v) => (
-                <SelectItem key={v} value={v}>
-                  {v}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {select('expectedJoiningDate')}
+        {select('locationMode')}
       </div>
-
-      {logistics.locationMode === 'Hybrid' ? (
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="jc-location-details">Location details</Label>
-            <Input
-              id="jc-location-details"
-              value={logistics.locationDetails}
-              onChange={(e) => onChange({ locationDetails: e.target.value })}
-              placeholder="City / region"
-              data-testid="jc-location-details"
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="jc-hybrid">Hybrid arrangement</Label>
-            <Select
-              value={logistics.workArrangement || undefined}
-              onValueChange={(v) => onChange({ workArrangement: v })}
-            >
-              <SelectTrigger id="jc-hybrid" data-testid="jc-hybrid">
-                <SelectValue placeholder="Select arrangement" />
-              </SelectTrigger>
-              <SelectContent>
-                {HYBRID_WORK_ARRANGEMENT_VALUES.map((v) => (
-                  <SelectItem key={v} value={v}>
-                    {HYBRID_WORK_ARRANGEMENT_LABELS[v]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      ) : logistics.locationMode === 'Remote (In Country)' ||
-        logistics.locationMode === 'Work From office' ? (
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="jc-location-details">Location details</Label>
-          <Input
+      {logistics.locationMode !== 'Remote (Anywhere)' ? (
+        <div className={cn('grid gap-3', hybrid && 'grid-cols-2')}>
+          <InputField
             id="jc-location-details"
+            label="Location details"
             value={logistics.locationDetails}
             onChange={(e) => onChange({ locationDetails: e.target.value })}
             placeholder="City / region"
             data-testid="jc-location-details"
           />
+          {hybrid ? select('workArrangement') : null}
         </div>
       ) : null}
-
       <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="jc-shift">Shift</Label>
-          <Select
-            value={logistics.shiftTimingsType}
-            onValueChange={(v) =>
-              onChange({ shiftTimingsType: v as ShiftTimingsType })
-            }
-          >
-            <SelectTrigger id="jc-shift" data-testid="jc-shift">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SHIFT_TIMINGS_TYPE_VALUES.map((v) => (
-                <SelectItem key={v} value={v}>
-                  {v}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="jc-travel">Travel required</Label>
-          <Select
-            value={logistics.travelRequired}
-            onValueChange={(v) =>
-              onChange({ travelRequired: v as TravelRequired })
-            }
-          >
-            <SelectTrigger id="jc-travel" data-testid="jc-travel">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {TRAVEL_REQUIRED_VALUES.map((v) => (
-                <SelectItem key={v} value={v}>
-                  {v}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {select('shiftTimingsType')}
+        {select('travelRequired')}
       </div>
-
       {logistics.shiftTimingsType === 'Custom' ? (
         <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="jc-shift-start">Start time</Label>
-            <Select
-              value={logistics.shiftStartTime || undefined}
-              onValueChange={(v) => onChange({ shiftStartTime: v })}
-            >
-              <SelectTrigger id="jc-shift-start" data-testid="jc-shift-start">
-                <SelectValue placeholder="Start" />
-              </SelectTrigger>
-              <SelectContent>
-                {SHIFT_TIME_VALUES.map((time) => (
-                  <SelectItem key={time} value={time}>
-                    {formatShiftLabel(time)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="jc-shift-end">End time</Label>
-            <Select
-              value={logistics.shiftEndTime || undefined}
-              onValueChange={(v) => onChange({ shiftEndTime: v })}
-            >
-              <SelectTrigger id="jc-shift-end" data-testid="jc-shift-end">
-                <SelectValue placeholder="End" />
-              </SelectTrigger>
-              <SelectContent>
-                {SHIFT_TIME_VALUES.map((time) => (
-                  <SelectItem key={time} value={time}>
-                    {formatShiftLabel(time)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {select('shiftStartTime')}
+          {select('shiftEndTime')}
         </div>
       ) : null}
-
-      {logistics.travelRequired === 'Yes' ? (
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="jc-travel-pct">Travel %</Label>
-          <Select
-            value={logistics.travelPercentage || undefined}
-            onValueChange={(v) => onChange({ travelPercentage: v })}
-          >
-            <SelectTrigger id="jc-travel-pct" data-testid="jc-travel-pct">
-              <SelectValue placeholder="Select travel percentage" />
-            </SelectTrigger>
-            <SelectContent>
-              {TRAVEL_PERCENTAGE_VALUES.map((v) => (
-                <SelectItem key={v} value={v}>
-                  {v}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      ) : null}
+      {logistics.travelRequired === 'Yes' ? select('travelPercentage') : null}
     </div>
   )
 }
@@ -1093,7 +983,6 @@ function formatShiftLabel(time: string): string {
   return `${time} – ${displayHour} ${ampm}`
 }
 
-/** Side-by-side review panel matching source requirement editors. */
 function RequirementListEditor({
   label,
   description,
@@ -1107,94 +996,20 @@ function RequirementListEditor({
   items: string[]
   onChange: (items: string[]) => void
 }) {
-  const update = (index: number, value: string) => {
-    const next = [...items]
-    next[index] = value
-    onChange(next)
-  }
-  const remove = (index: number) => {
-    onChange(items.filter((_, i) => i !== index))
-  }
-  const add = () => {
-    onChange([...items, ''])
-  }
-
-  const panelClass =
-    tone === 'preferred'
-      ? 'border-blue-100 bg-blue-50/50 dark:border-blue-900/20 dark:bg-blue-950/10'
-      : 'border-rose-100 bg-rose-50/50 dark:border-rose-900/20 dark:bg-rose-950/10'
-  const rowBorder =
-    tone === 'preferred'
-      ? 'border-blue-100 dark:border-blue-900/20'
-      : 'border-rose-100 dark:border-rose-900/20'
-
   return (
-    <div
-      className={cn(
-        'flex min-h-[360px] flex-col overflow-hidden rounded-xl border',
-        panelClass,
-      )}
-    >
-      <div
-        className={cn(
-          'border-b bg-background/50 px-5 py-4 backdrop-blur-sm',
-          rowBorder,
-        )}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Label className="text-base font-semibold tracking-tight text-foreground">
-                {label}
-              </Label>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                {items.length}
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">{description}</p>
-          </div>
-          <Button
-            type="button"
-            onClick={add}
-            variant="outline"
-            size="sm"
-            className="h-8 gap-1 border-primary/30 px-3 text-xs font-medium text-primary hover:border-primary hover:bg-primary/10"
-          >
-            <Plus className="size-3.5" />
-            Add
-          </Button>
-        </div>
-      </div>
-
-      <ul className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
-        {items.map((item, index) => (
-          <li key={index} className="flex items-start gap-3">
-            <span className="mt-2 w-4 shrink-0 select-none text-center text-xs font-medium text-muted-foreground">
-              {index + 1}
-            </span>
-            <Textarea
-              value={item}
-              onChange={(e) => update(index, e.target.value)}
-              aria-label={`${label} ${index + 1}`}
-              rows={1}
-              className={cn(
-                'min-h-[38px] flex-1 resize-none bg-background py-2',
-                rowBorder,
-              )}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => remove(index)}
-              aria-label={`Remove ${label.toLowerCase()} ${index + 1}`}
-              className="size-8 shrink-0 text-muted-foreground/40 hover:bg-destructive/10 hover:text-destructive"
-            >
-              <Minus className="size-3.5" />
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <RequirementItemsEditor
+      label={label}
+      description={description}
+      prefix={tone === 'preferred' ? 'preferred' : 'non_negotiable'}
+      items={items.map((text, index) => ({
+        id: String(index),
+        text,
+        include: true,
+      }))}
+      onChange={(next) => onChange(next.map((item) => item.text))}
+      showInclude={false}
+      numbered
+      className="min-h-[360px]"
+    />
   )
 }

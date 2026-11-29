@@ -1,30 +1,15 @@
+import { RequirementListEditor } from './requirement-list-editor'
 import { useEffect, useMemo, useState } from 'react'
-import {
-  CheckCircle,
-  Globe,
-  Mail,
-  MapPin,
-  Banknote,
-  Plus,
-  Trash2,
-  XCircle,
-} from 'lucide-react'
+import { Globe, Mail, MapPin, Banknote } from 'lucide-react'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '#/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from '#/components/ui/dialog'
-import { Input } from '#/components/ui/input'
 import { Separator } from '#/components/ui/separator'
 import { JobFormConfigDialog } from '#/components/forms/job-form-config-dialog'
 import { useUpdateJobRequirements } from '#/hooks/use-update-job-requirements'
@@ -116,65 +101,6 @@ function DetailRow({
   )
 }
 
-function nextRequirementId(
-  list: RequirementItemJson[],
-  prefix: 'preferred' | 'non_negotiable',
-): string {
-  let max = 0
-  for (const item of list) {
-    const match = new RegExp(`^${prefix}_(\\d+)$`).exec(item.id)
-    if (match) max = Math.max(max, Number(match[1]))
-  }
-  return `${prefix}_${max + 1}`
-}
-
-const toggleRequirement = (
-  list: RequirementItemJson[],
-  id: string,
-  onChange: (next: RequirementItemJson[]) => void,
-) => {
-  onChange(
-    list.map((req) =>
-      req.id === id
-        ? { ...req, include: req.include === false ? true : false }
-        : req,
-    ),
-  )
-}
-
-const updateRequirementText = (
-  list: RequirementItemJson[],
-  id: string,
-  text: string,
-  onChange: (next: RequirementItemJson[]) => void,
-) => {
-  onChange(list.map((req) => (req.id === id ? { ...req, text } : req)))
-}
-
-const removeRequirement = (
-  list: RequirementItemJson[],
-  id: string,
-  onChange: (next: RequirementItemJson[]) => void,
-) => {
-  onChange(list.filter((req) => req.id !== id))
-}
-
-const addRequirement = (
-  list: RequirementItemJson[],
-  prefix: 'preferred' | 'non_negotiable',
-  onChange: (next: RequirementItemJson[]) => void,
-) => {
-  onChange([
-    ...list,
-    { id: nextRequirementId(list, prefix), text: '', include: true },
-  ])
-}
-
-/**
- * Editable preferred / non-negotiable list: include/exclude, add, remove, and
- * text edit while in edit mode. View mode shows strikethrough for excluded
- * rows (source JobDetails parity).
- */
 function RequirementsEditor({
   preferred,
   nonNegotiables,
@@ -188,135 +114,24 @@ function RequirementsEditor({
   onPreferredChange: (next: RequirementItemJson[]) => void
   onNonNegotiablesChange: (next: RequirementItemJson[]) => void
 }) {
-  const renderList = (
-    label: string,
-    testId: string,
-    list: RequirementItemJson[],
-    prefix: 'preferred' | 'non_negotiable',
-    onChange: (next: RequirementItemJson[]) => void,
-    Icon: React.ComponentType<{ className?: string }>,
-    accent: string,
-  ) => (
-    <div
-      data-testid={testId}
-      className={`rounded-lg border border-l-4 ${accent} p-3`}
-    >
-      <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
-        <Icon className="size-4" />
-        {label}
-      </div>
-      {list.length === 0 ? (
-        <p className="text-sm text-muted-foreground">None yet.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {list.map((requirement) => (
-            <li
-              key={requirement.id}
-              className="flex items-start gap-2 text-sm"
-              data-testid={`requirement-row-${requirement.id}`}
-            >
-              {editing ? (
-                <>
-                  <Checkbox
-                    checked={requirement.include !== false}
-                    onCheckedChange={() =>
-                      toggleRequirement(list, requirement.id, onChange)
-                    }
-                    aria-label={`Include ${requirement.text || 'requirement'}`}
-                    data-testid={`requirement-include-${requirement.id}`}
-                    className="mt-1"
-                  />
-                  <Input
-                    value={requirement.text}
-                    onChange={(e) =>
-                      updateRequirementText(
-                        list,
-                        requirement.id,
-                        e.target.value,
-                        onChange,
-                      )
-                    }
-                    aria-label={`${label} text`}
-                    data-testid={`requirement-text-${requirement.id}`}
-                    className="h-8"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-8 shrink-0"
-                    onClick={() =>
-                      removeRequirement(list, requirement.id, onChange)
-                    }
-                    aria-label={`Remove ${label.toLowerCase()} row`}
-                    data-testid={`requirement-remove-${requirement.id}`}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <div
-                    className={`mt-2 size-1.5 shrink-0 rounded-full ${
-                      prefix === 'preferred'
-                        ? 'bg-primary/40'
-                        : 'bg-destructive/40'
-                    }`}
-                  />
-                  <span
-                    className={
-                      requirement.include === false
-                        ? 'min-w-0 break-words leading-relaxed text-muted-foreground line-through opacity-50'
-                        : 'min-w-0 break-words leading-relaxed text-muted-foreground'
-                    }
-                  >
-                    {requirement.text}
-                  </span>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {editing ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="mt-2 w-fit"
-          onClick={() => addRequirement(list, prefix, onChange)}
-          data-testid={`requirement-add-${prefix}`}
-        >
-          <Plus className="size-4" />
-          Add
-        </Button>
-      ) : null}
-    </div>
-  )
-
   return (
-    <div
-      data-testid="job-requirements"
-      className="flex flex-col gap-3 md:grid md:grid-cols-2"
-    >
-      {renderList(
-        'Non-negotiables',
-        'job-requirements-non-negotiables',
-        nonNegotiables,
-        'non_negotiable',
-        onNonNegotiablesChange,
-        XCircle,
-        'border-l-destructive/50',
-      )}
-      {renderList(
-        'Preferred',
-        'job-requirements-preferred',
-        preferred,
-        'preferred',
-        onPreferredChange,
-        CheckCircle,
-        'border-l-primary/50',
-      )}
+    <div data-testid="job-requirements" className="grid gap-3 md:grid-cols-2">
+      <RequirementListEditor
+        label="Non-negotiables"
+        prefix="non_negotiable"
+        items={nonNegotiables}
+        onChange={onNonNegotiablesChange}
+        editing={editing}
+        data-testid="job-requirements-non-negotiables"
+      />
+      <RequirementListEditor
+        label="Preferred"
+        prefix="preferred"
+        items={preferred}
+        onChange={onPreferredChange}
+        editing={editing}
+        data-testid="job-requirements-preferred"
+      />
     </div>
   )
 }
