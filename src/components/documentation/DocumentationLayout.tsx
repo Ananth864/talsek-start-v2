@@ -16,23 +16,6 @@ import {
   DocumentationSidebarNav,
 } from './DocumentationSidebar'
 
-type DocumentationLayoutProps = HTMLAttributes<HTMLDivElement>
-
-export function DocumentationLayout({
-  className,
-  children,
-  ...props
-}: DocumentationLayoutProps) {
-  return (
-    <div
-      className={cn('min-h-screen bg-background text-foreground', className)}
-      {...props}
-    >
-      {children}
-    </div>
-  )
-}
-
 type DocumentationHeaderProps = {
   title?: string
   showSearch?: boolean

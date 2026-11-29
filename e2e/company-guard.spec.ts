@@ -1,34 +1,11 @@
+import { adminClient, signIn } from './helpers/member'
 import { test, expect } from '@playwright/test'
-import type { Page } from '@playwright/test'
-import { createClient } from '@supabase/supabase-js'
 
 /**
  * Company collection + dashboard guard (#19).
  * Exercises the company-less Profile path at the existing adminClient + signIn
  * seam (temporarily nulls company_id; does not drive live Google OAuth).
  */
-
-async function signIn(page: Page) {
-  await page.goto('/signin')
-  await page.waitForLoadState('networkidle')
-  await page.getByLabel('Email').fill(process.env.E2E_EMAIL!)
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!)
-  await page.getByRole('button', { name: /sign in/i }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
-}
-
-function adminClient() {
-  const url = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !serviceKey) {
-    throw new Error(
-      'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY required for company-guard E2E',
-    )
-  }
-  return createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
 
 test.describe('dashboard company guard', () => {
   test('company-less member is prompted and can complete company setup', async ({

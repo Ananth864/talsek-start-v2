@@ -372,12 +372,3 @@ export function getPageSections(path: string): PageSection[] {
   const page = findPageByPath(path);
   return page?.sections ?? [];
 }
-
-/**
- * Get page title by path.
- * Returns undefined if page not found.
- */
-export function getPageTitle(path: string): string | undefined {
-  const page = findPageByPath(path);
-  return page?.title;
-}

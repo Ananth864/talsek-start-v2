@@ -1,34 +1,11 @@
+import { adminClient, signIn } from './helpers/member'
 import { test, expect } from '@playwright/test'
-import type { Page } from '@playwright/test'
-import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 
 /**
  * Characterisation for Team & admin (#15): invite, resend, update permissions.
  * Runs against the new app with EMAIL_STUB=1 (no live Resend).
  */
-
-async function signIn(page: Page) {
-  await page.goto('/signin')
-  await page.waitForLoadState('networkidle')
-  await page.getByLabel('Email').fill(process.env.E2E_EMAIL!)
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!)
-  await page.getByRole('button', { name: /sign in/i }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
-}
-
-function adminClient() {
-  const url = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !serviceKey) {
-    throw new Error(
-      'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY required for team E2E',
-    )
-  }
-  return createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
 
 async function ensureE2EAdmin(): Promise<{ companyId: string; userId: string }> {
   const admin = adminClient()

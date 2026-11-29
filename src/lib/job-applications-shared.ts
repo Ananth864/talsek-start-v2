@@ -37,34 +37,6 @@ export const jobStagesQueryKey = (
 ) => ['job-stages', jobId ?? null, companyId ?? null] as const
 
 /**
- * Display label + Badge variant for a Job Application's `status`
- * (`job_application_status_enum`). The board window is `active` / `rejected`;
- * the other Processing Statuses are listed for completeness (summary surface).
- */
-export function applicationStatusMeta(status: string): {
-  label: string
-  variant: 'default' | 'secondary' | 'destructive' | 'outline'
-} {
-  switch (status) {
-    case 'active':
-      return { label: 'Active', variant: 'default' }
-    case 'rejected':
-      return { label: 'Rejected', variant: 'destructive' }
-    case 'hired':
-      return { label: 'Hired', variant: 'default' }
-    case 'processing':
-      return { label: 'Processing', variant: 'secondary' }
-    case 'pending':
-      return { label: 'Pending', variant: 'secondary' }
-    case 'failed':
-    case 'failed_validation':
-      return { label: 'Failed', variant: 'destructive' }
-    default:
-      return { label: status, variant: 'outline' }
-  }
-}
-
-/**
  * The persisted normalized match score used to order the board and to render
  * the score ring. Clamped to 0–100 and rounded (source parity: the ring shows
  * a percentage). `final_score` is the AI-pipeline's persisted score; the

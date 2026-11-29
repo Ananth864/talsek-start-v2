@@ -33,6 +33,8 @@ export default [
       'src/routeTree.gen.ts',
       '.output/**',
       '.vercel/**',
+      'test-results/**',
+      'playwright-report/**',
     ],
   },
 ]

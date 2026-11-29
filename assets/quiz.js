@@ -30,6 +30,12 @@
 (function () {
   'use strict';
 
+  /**
+   * @template {keyof HTMLElementTagNameMap} T
+   * @param {T} tag
+   * @param {string | null} [cls]
+   * @param {string} [html]
+   */
   function el(tag, cls, html) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -37,6 +43,7 @@
     return n;
   }
 
+  /** @param {unknown} s */
   function escapeHtml(s) {
     return String(s)
       .replace(/&/g, '&amp;')
@@ -44,6 +51,12 @@
       .replace(/>/g, '&gt;');
   }
 
+  /**
+   * @typedef {{ q: string, code?: string, options: string[], answer: number, explain?: string }} Question
+   * @param {Element} root
+   * @param {string} title
+   * @param {Question[]} questions
+   */
   function render(root, title, questions) {
     const state = { idx: 0, score: 0, answered: false };
 
@@ -80,7 +93,7 @@
         b.addEventListener('click', function () {
           if (state.answered) return;
           chosen = i;
-          Array.prototype.forEach.call(optionsWrap.children, function (c) {
+          optionsWrap.querySelectorAll('button').forEach(function (c) {
             c.classList.remove('is-picked');
           });
           b.classList.add('is-picked');
@@ -112,7 +125,7 @@
         const correct = chosen === q.answer;
         if (correct) state.score += 1;
 
-        Array.prototype.forEach.call(optionsWrap.children, function (c, i) {
+        optionsWrap.querySelectorAll('button').forEach(function (c, i) {
           c.style.borderColor = '';
           c.style.background = '';
           c.classList.remove('is-picked');
@@ -176,19 +189,20 @@
     nodes.forEach(function (node) {
       const script = node.querySelector('script[data-questions]');
       if (!script) return;
+      /** @type {unknown} */
       let data;
       try {
         data = JSON.parse(script.textContent);
       } catch (e) {
         node.innerHTML = '<p class="quiz__feedback"><strong>Quiz error:</strong> ' +
-          escapeHtml(e.message) + '</p>';
+          escapeHtml(e instanceof Error ? e.message : String(e)) + '</p>';
         return;
       }
       if (!Array.isArray(data) || data.length === 0) return;
       const title = node.getAttribute('data-title') || 'Check your understanding';
       // clear the placeholder script, then render fresh
       node.innerHTML = '';
-      render(node, title, data);
+      render(node, title, /** @type {Question[]} */ (data));
     });
   }
 

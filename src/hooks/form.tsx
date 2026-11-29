@@ -19,8 +19,10 @@ function FieldErrors() {
   if (!errors.length) return null
   return (
     <p className="text-xs text-destructive" role="alert">
-      {errors.map((error) =>
-        typeof error === 'string' ? error : (error?.message ?? String(error)),
+      {errors.map((error: unknown) =>
+        typeof error === 'object' && error !== null && 'message' in error
+          ? String(error.message ?? error)
+          : String(error),
       ).join(', ')}
     </p>
   )
@@ -143,7 +145,7 @@ function SubmitButton({
   )
 }
 
-export const { useAppForm, withForm } = createFormHook({
+export const { useAppForm } = createFormHook({
   fieldContext,
   formContext,
   fieldComponents: {
@@ -154,5 +156,3 @@ export const { useAppForm, withForm } = createFormHook({
     SubmitButton,
   },
 })
-
-export { useFieldContext, useFormContext }

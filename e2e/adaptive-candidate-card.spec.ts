@@ -1,18 +1,10 @@
+import { signIn } from './helpers/member'
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 /**
  * Adaptive candidate card + grid/list preference.
  */
-
-async function signIn(page: Page) {
-  await page.goto('/signin')
-  await page.waitForLoadState('networkidle')
-  await page.getByLabel('Email').fill(process.env.E2E_EMAIL!)
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!)
-  await page.getByRole('button', { name: /^sign in$/i }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
-}
 
 /** Open a Job board and wait for stage tabs (async useJobStages). */
 async function openFirstJobBoard(page: Page) {

@@ -1,25 +1,13 @@
+import { adminClient } from './helpers/member'
 import { test, expect } from '@playwright/test'
-import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 import { Webhook } from 'standardwebhooks'
+import type { AutoRefillSummary } from '../src/server/lib/billing/auto-refill'
 
 /**
  * #14 — signed Dodo webhook + CRON_SECRET-guarded auto-refill.
  * Uses BILLING_STUB for charge path; webhook signatures are real (standardwebhooks).
  */
-
-function adminClient() {
-  const url = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !serviceKey) {
-    throw new Error(
-      'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY required for billing E2E',
-    )
-  }
-  return createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
 
 async function memberCompanyId(): Promise<{
   companyId: string
@@ -121,7 +109,7 @@ test.describe('billing webhook + auto-refill cron', () => {
         headers,
       })
       expect(res.status()).toBe(200)
-      const json = await res.json()
+      const json = (await res.json()) as { received: boolean }
       expect(json.received).toBe(true)
 
       const { data: payment } = await admin
@@ -146,7 +134,7 @@ test.describe('billing webhook + auto-refill cron', () => {
         headers: signWebhook(body, webhookId),
       })
       expect(dup.status()).toBe(200)
-      expect((await dup.json()).duplicate).toBe(true)
+      expect(await dup.json()).toMatchObject({ duplicate: true })
     } finally {
       const { data: payment } = await admin
         .from('billing_payments')
@@ -259,11 +247,11 @@ test.describe('billing webhook + auto-refill cron', () => {
         headers: { Authorization: `Bearer ${cronSecret}` },
       })
       expect(res.status()).toBe(200)
-      const json = await res.json()
+      const json = (await res.json()) as AutoRefillSummary
       expect(json.success).toBe(true)
       expect(json.successful).toBeGreaterThanOrEqual(1)
 
-      const companyResult = json.results?.find(
+      const companyResult = json.results.find(
         (r: { company_id: string }) => r.company_id === companyId,
       )
       expect(companyResult?.success).toBe(true)

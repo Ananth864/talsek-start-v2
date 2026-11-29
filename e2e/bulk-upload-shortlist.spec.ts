@@ -1,3 +1,4 @@
+import { clickUntilEffect } from './helpers/member'
 import { test, expect } from '@playwright/test'
 import { writeFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -44,18 +45,8 @@ startxref
 async function ensureJobHasNextStage(jobId: string): Promise<{
   firstStageId: string
   secondStageId: string
-  jobTitle: string
 }> {
   const admin = shortlistAdminClient()
-  const { data: job, error: jobError } = await admin
-    .from('jobs')
-    .select('id, title')
-    .eq('id', jobId)
-    .single()
-  if (jobError) {
-    throw new Error(`Failed to load job: ${jobError.message}`)
-  }
-
   const { data: stages, error } = await admin
     .from('job_stages')
     .select('id, stage_order')
@@ -71,7 +62,6 @@ async function ensureJobHasNextStage(jobId: string): Promise<{
   return {
     firstStageId: stages[0].id,
     secondStageId: stages[1].id,
-    jobTitle: job.title,
   }
 }
 
@@ -177,15 +167,10 @@ async function findPreInterviewStage(
     throw new Error(`Failed to load stages: ${error.message}`)
   }
 
-  const byJob = new Map<
-    string,
-    { id: string; name: string; order: number }[]
-  >()
-  for (const row of rows ?? []) {
+  const byJob = new Map<string, { id: string; name: string; order: number }[]>()
+  for (const row of rows) {
     const hs = row.hiring_stage as
-      | { name?: string }
-      | { name?: string }[]
-      | null
+      { name?: string } | { name?: string }[] | null
     const name = Array.isArray(hs) ? hs[0]?.name : hs?.name
     if (!row.job_id || !name) continue
     const arr = byJob.get(row.job_id) ?? []
@@ -285,8 +270,7 @@ test.describe('Bulk upload + bulk shortlist + bulk reject (#10 / #21)', () => {
 
     const jobId = new URL(page.url()).searchParams.get('jobId')
     expect(jobId).toBeTruthy()
-    const { firstStageId, secondStageId, jobTitle } =
-      await ensureJobHasNextStage(jobId!)
+    const { firstStageId, secondStageId } = await ensureJobHasNextStage(jobId!)
 
     const uniqueEmail = `e2e.bulk.${randomUUID().slice(0, 8)}@example.com`
     const pdfPath = join(tmpdir(), `e2e-bulk-${randomUUID()}.pdf`)
@@ -298,7 +282,7 @@ test.describe('Bulk upload + bulk shortlist + bulk reject (#10 / #21)', () => {
       await expect(page.getByTestId('bulk-upload-page')).toBeVisible()
 
       await page.getByTestId('bulk-upload-job-select').click()
-      await page.getByRole('option', { name: jobTitle }).click()
+      await page.getByTestId(`bulk-upload-job-${jobId}`).click()
 
       await page.getByTestId('bulk-upload-file-input').setInputFiles(pdfPath)
       await expect(page.getByTestId('bulk-upload-row')).toHaveCount(1)
@@ -309,7 +293,7 @@ test.describe('Bulk upload + bulk shortlist + bulk reject (#10 / #21)', () => {
         page.locator('[data-testid="bulk-upload-row"][data-status="done"]'),
       ).toBeVisible({ timeout: 90_000 })
 
-      await page.getByRole('link', { name: /back to jobs/i }).click()
+      await page.getByTestId('dashboard-nav').click()
       await expect(page).toHaveURL(/\/dashboard/)
 
       await page.goto(`/dashboard?jobId=${jobId}&stageId=${firstStageId}`)
@@ -324,6 +308,10 @@ test.describe('Bulk upload + bulk shortlist + bulk reject (#10 / #21)', () => {
       const applicationId = await card.getAttribute('data-application-id')
       expect(applicationId).toBeTruthy()
 
+      await clickUntilEffect(
+        () => page.getByTestId('bulk-action-menu'),
+        () => page.getByTestId('bulk-shortlist-enter'),
+      )
       await page.getByTestId('bulk-shortlist-enter').click()
       await expect(page.getByTestId('bulk-action-confirm-bar')).toBeVisible()
       await card.getByTestId('candidate-bulk-select').click()
@@ -332,7 +320,9 @@ test.describe('Bulk upload + bulk shortlist + bulk reject (#10 / #21)', () => {
       )
       await page.getByTestId('bulk-action-confirm').click()
       await expect(page.getByTestId('bulk-shortlist-dialog')).toBeVisible()
-      await expect(page.getByTestId('bulk-shortlist-subject')).not.toHaveValue('')
+      await expect(page.getByTestId('bulk-shortlist-subject')).not.toHaveValue(
+        '',
+      )
       await expect(page.getByTestId('bulk-shortlist-body')).not.toHaveValue('')
 
       const subjectMarker = `E2E-BULK-SL-${Date.now()}`
@@ -416,6 +406,10 @@ test.describe('Bulk upload + bulk shortlist + bulk reject (#10 / #21)', () => {
     await expect(card).toHaveAttribute('data-application-id', applicationId)
 
     await page.waitForLoadState('networkidle')
+    await clickUntilEffect(
+      () => page.getByTestId('bulk-action-menu'),
+      () => page.getByTestId('bulk-reject-enter'),
+    )
     const rejectEnter = page.getByTestId('bulk-reject-enter')
     await expect(rejectEnter).toBeEnabled()
     await rejectEnter.click()
@@ -433,6 +427,12 @@ test.describe('Bulk upload + bulk shortlist + bulk reject (#10 / #21)', () => {
       timeout: 30_000,
     })
 
+    await expect(card).toHaveCount(0)
+    await clickUntilEffect(
+      () => page.getByTestId('fit-filter'),
+      () => page.getByTestId('fit-filter-rejected'),
+    )
+    await page.getByTestId('fit-filter-rejected').click()
     await expect(card).toContainText(/rejected/i, { timeout: 30_000 })
 
     const admin = shortlistAdminClient()
@@ -478,9 +478,9 @@ test.describe('Bulk upload + bulk shortlist + bulk reject (#10 / #21)', () => {
       await expect(page.getByTestId('candidates-list')).toBeVisible({
         timeout: 30_000,
       })
-      await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(
-        () => {},
-      )
+      await page
+        .waitForLoadState('networkidle', { timeout: 10_000 })
+        .catch(() => {})
 
       const card1 = page
         .getByTestId('candidate-card')
@@ -491,7 +491,10 @@ test.describe('Bulk upload + bulk shortlist + bulk reject (#10 / #21)', () => {
       await expect(card1).toBeVisible({ timeout: 60_000 })
       await expect(card2).toBeVisible({ timeout: 60_000 })
 
-      await page.getByTestId('bulk-action-menu').click()
+      await clickUntilEffect(
+        () => page.getByTestId('bulk-action-menu'),
+        () => page.getByTestId('bulk-shortlist-enter'),
+      )
       await page.getByTestId('bulk-shortlist-enter').click()
       await expect(page.getByTestId('bulk-action-confirm-bar')).toBeVisible()
       await card1.getByTestId('candidate-bulk-select').click()

@@ -1,48 +1,11 @@
+import { adminClient, signIn, clickUntilEffect } from './helpers/member'
 import { test, expect } from '@playwright/test'
-import type { Page } from '@playwright/test'
-import { createClient } from '@supabase/supabase-js'
 
 /**
  * Characterisation for Reachout templates + form customization (#16).
  * Seeds canManageTemplates / canManageForms on the E2E admin, then exercises
  * save paths against real Supabase.
  */
-
-async function signIn(page: Page) {
-  await page.goto('/signin')
-  await page.waitForLoadState('networkidle')
-  await page.getByLabel('Email').fill(process.env.E2E_EMAIL!)
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!)
-  await page.getByRole('button', { name: /sign in/i }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
-}
-
-/**
- * SSR pages paint interactive UI before React attaches listeners, so an early
- * click can be swallowed during hydration. Retry click+effect until it lands.
- */
-async function clickUntilEffect(
-  clickTarget: () => ReturnType<Page['getByTestId']>,
-  effect: () => ReturnType<Page['getByTestId']> | ReturnType<Page['getByRole']>,
-) {
-  await expect(async () => {
-    await clickTarget().click()
-    await expect(effect()).toBeVisible({ timeout: 2_000 })
-  }).toPass({ timeout: 20_000 })
-}
-
-function adminClient() {
-  const url = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !serviceKey) {
-    throw new Error(
-      'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY required for templates E2E',
-    )
-  }
-  return createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
 
 async function ensureE2EAdminWithFormPerms(): Promise<{
   companyId: string
@@ -141,9 +104,13 @@ test.describe('reachout templates + form customization', () => {
       /successfully customized|saved/i,
     )
 
-    const { data: templateId } = await admin.rpc('get_or_create_form_template', {
-      target_company_id: companyId,
-    })
+    const { data: templateId } = await admin.rpc(
+      'get_or_create_form_template',
+      {
+        target_company_id: companyId,
+      },
+    )
+    if (!templateId) throw new Error('Failed to resolve form template')
     const { data: template } = await admin
       .from('form_templates')
       .select('questions')
@@ -177,9 +144,9 @@ test.describe('reachout templates + form customization', () => {
     }
 
     await page.goto(`/dashboard?jobId=${job.id}`)
-    const selectedCard = page.getByTestId('job-card').and(
-      page.locator('[aria-pressed="true"]'),
-    )
+    const selectedCard = page
+      .getByTestId('job-card')
+      .and(page.locator('[aria-pressed="true"]'))
     await expect(selectedCard).toBeVisible({ timeout: 15_000 })
     // Dialog mounts only once the Jobs query has the row; retry the pencil
     // click if the first press races the list hydrate.

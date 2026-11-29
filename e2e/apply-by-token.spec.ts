@@ -1,6 +1,5 @@
+import { adminClient, signIn } from './helpers/member'
 import { test, expect } from '@playwright/test'
-import type { Page } from '@playwright/test'
-import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 import { writeFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -12,15 +11,6 @@ import { join } from 'node:path'
  * public `/apply/$token` journey: Storage upload (signed URL) → submit →
  * awaited Resume AI pipeline under `AI_PIPELINE_STUB=1` (ADR-0014 / ADR-0015).
  */
-
-async function signIn(page: Page) {
-  await page.goto('/signin')
-  await page.waitForLoadState('networkidle')
-  await page.getByLabel('Email').fill(process.env.E2E_EMAIL!)
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!)
-  await page.getByRole('button', { name: /sign in/i }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
-}
 
 function minimalPdf(): Buffer {
   const text = `%PDF-1.1
@@ -44,19 +34,6 @@ startxref
 %%EOF
 `
   return Buffer.from(text, 'utf8')
-}
-
-function adminClient() {
-  const url = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !serviceKey) {
-    throw new Error(
-      'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY required to seed apply E2E',
-    )
-  }
-  return createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
 }
 
 async function ensureFormTokenForJob(jobId: string): Promise<{
