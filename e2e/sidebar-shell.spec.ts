@@ -1,17 +1,9 @@
+import { signIn } from './helpers/member'
 import { test, expect } from '@playwright/test'
-import type { Page } from '@playwright/test'
 
 /**
  * Member sidebar shell: shared nav, account menu theme toggle, sign-out.
  */
-async function signIn(page: Page) {
-  await page.goto('/signin')
-  await page.waitForLoadState('networkidle')
-  await page.getByLabel('Email').fill(process.env.E2E_EMAIL!)
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!)
-  await page.getByRole('button', { name: /^sign in$/i }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
-}
 
 test('member sidebar shows core nav and account menu theme persists', async ({
   page,

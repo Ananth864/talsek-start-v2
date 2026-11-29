@@ -10,7 +10,7 @@ export const Route = createFileRoute('/api/webhooks/cal-booking')({
         if (unauthorized) return unauthorized
 
         try {
-          const body = await request.json()
+          const body: unknown = await request.json()
           const result = await processCalBookingWebhook(body)
 
           if (result.status === 'ignored') {

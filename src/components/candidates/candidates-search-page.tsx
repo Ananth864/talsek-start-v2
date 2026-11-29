@@ -1,9 +1,10 @@
+import { ShortlistDialog } from '#/components/reachout/shortlist-dialog'
+import { InputField } from '#/components/forms/fields'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
-import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import {
   Select,
@@ -14,7 +15,6 @@ import {
 } from '#/components/ui/select'
 import { CandidateCard } from '#/components/candidates/candidate-card'
 import { ExportDropdown } from '#/components/candidates/export-dropdown'
-import { ShortlistConfirmationDialog } from '#/components/candidates/shortlist-confirmation-dialog'
 import { ReachoutTemplateSetupDialog } from '#/components/candidates/reachout-template-setup-dialog'
 import { InsufficientCreditsModal } from '#/components/billing/insufficient-credits-modal'
 import { useCandidateSearch } from '#/hooks/use-candidate-search'
@@ -112,7 +112,9 @@ export function CandidatesSearchPage({
   const [name, setName] = useState(initial.draft.name)
   const [jobId, setJobId] = useState(initial.draft.jobId)
   const [stageName, setStageName] = useState(initial.draft.stageName)
-  const [minMatchScore, setMinMatchScore] = useState(initial.draft.minMatchScore)
+  const [minMatchScore, setMinMatchScore] = useState(
+    initial.draft.minMatchScore,
+  )
   const [starredOnly, setStarredOnly] = useState(initial.draft.starredOnly)
   const [fulfilledNonNegotiables, setFulfilledNonNegotiables] = useState(
     initial.draft.fulfilledNonNegotiables,
@@ -138,11 +140,11 @@ export function CandidatesSearchPage({
     () =>
       Boolean(
         name.trim() ||
-          jobId ||
-          stageName ||
-          minMatchScore.trim() ||
-          starredOnly ||
-          fulfilledNonNegotiables,
+        jobId ||
+        stageName ||
+        minMatchScore.trim() ||
+        starredOnly ||
+        fulfilledNonNegotiables,
       ),
     [
       name,
@@ -278,16 +280,15 @@ export function CandidatesSearchPage({
             </p>
           </div>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="candidate-name">Candidate name</Label>
-              <Input
-                id="candidate-name"
-                placeholder="Search by name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                data-testid="filter-name"
-              />
-            </div>
+            <InputField
+              label="Candidate name"
+              containerClassName="space-y-2"
+              id="candidate-name"
+              placeholder="Search by name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              data-testid="filter-name"
+            />
 
             <div className="space-y-2">
               <Label>Job</Label>
@@ -299,7 +300,9 @@ export function CandidatesSearchPage({
                 <SelectTrigger data-testid="filter-job">
                   <SelectValue
                     placeholder={
-                      isJobsLoading ? 'Loading jobs...' : 'Select job (optional)'
+                      isJobsLoading
+                        ? 'Loading jobs...'
+                        : 'Select job (optional)'
                     }
                   />
                 </SelectTrigger>
@@ -332,22 +335,21 @@ export function CandidatesSearchPage({
               </Select>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="min-match-score">Minimum match score</Label>
-              <Input
-                id="min-match-score"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={100}
-                step={1}
-                placeholder="0-100"
-                value={minMatchScore}
-                onChange={(event) => setMinMatchScore(event.target.value)}
-                className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                data-testid="filter-min-score"
-              />
-            </div>
+            <InputField
+              label="Minimum match score"
+              containerClassName="space-y-2"
+              id="min-match-score"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={100}
+              step={1}
+              placeholder="0-100"
+              value={minMatchScore}
+              onChange={(event) => setMinMatchScore(event.target.value)}
+              className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              data-testid="filter-min-score"
+            />
 
             <div className="space-y-2">
               <Label className="flex items-center gap-2">
@@ -445,9 +447,7 @@ export function CandidatesSearchPage({
                 data-testid="candidate-cards"
                 data-layout={viewMode}
                 className={
-                  viewMode === 'grid'
-                    ? 'grid gap-4'
-                    : 'flex flex-col gap-2'
+                  viewMode === 'grid' ? 'grid gap-4' : 'flex flex-col gap-2'
                 }
                 style={
                   viewMode === 'grid'
@@ -509,7 +509,7 @@ export function CandidatesSearchPage({
         onSaved={() => void shortlist.handleTemplateSaved()}
       />
 
-      <ShortlistConfirmationDialog
+      <ShortlistDialog
         open={shortlist.isShortlistModalOpen}
         onOpenChange={shortlist.setIsShortlistModalOpen}
         candidateName={shortlistCandidateName}

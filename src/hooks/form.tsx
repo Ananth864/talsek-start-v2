@@ -1,9 +1,10 @@
 import { createFormHook, createFormHookContexts } from '@tanstack/react-form'
 import { Button } from '#/components/ui/button'
-import { Input } from '#/components/ui/input'
-import { Label } from '#/components/ui/label'
-import { Textarea } from '#/components/ui/textarea'
-import { cn } from '#/lib/utils'
+import {
+  InputField,
+  TextareaField as ControlledTextareaField,
+} from '#/components/forms/fields'
+import type { ComponentProps } from 'react'
 
 /**
  * App-wide TanStack Form entry point (spec: populate useAppForm field kit).
@@ -19,97 +20,61 @@ function FieldErrors() {
   if (!errors.length) return null
   return (
     <p className="text-xs text-destructive" role="alert">
-      {errors.map((error) =>
-        typeof error === 'string' ? error : (error?.message ?? String(error)),
-      ).join(', ')}
+      {errors
+        .map((error: unknown) =>
+          typeof error === 'object' && error !== null && 'message' in error
+            ? String(error.message ?? error)
+            : String(error),
+        )
+        .join(', ')}
     </p>
   )
 }
 
-function TextField({
-  label,
-  placeholder,
-  type = 'text',
-  disabled,
-  id,
-  description,
-  maxLength,
-  className,
-}: {
-  label: string
-  placeholder?: string
-  type?: React.HTMLInputTypeAttribute
-  disabled?: boolean
+type BoundFieldProps<T> = Omit<T, 'id' | 'value' | 'onChange' | 'onBlur'> & {
   id?: string
-  description?: string
-  maxLength?: number
-  className?: string
-}) {
+}
+
+function TextField({
+  id,
+  className,
+  ...props
+}: BoundFieldProps<ComponentProps<typeof InputField>>) {
   const field = useFieldContext<string>()
-  const inputId = id ?? field.name
   return (
-    <div className={cn('space-y-1.5', className)}>
-      <Label htmlFor={inputId}>{label}</Label>
-      <Input
-        id={inputId}
-        type={type}
-        value={field.state.value}
-        onBlur={field.handleBlur}
-        onChange={(e) => field.handleChange(e.target.value)}
-        placeholder={placeholder}
-        disabled={disabled}
-        maxLength={maxLength}
-        data-testid={`field-${field.name}`}
-      />
-      {description ? (
-        <p className="text-xs text-muted-foreground">{description}</p>
-      ) : null}
-      <FieldErrors />
-    </div>
+    <InputField
+      {...props}
+      id={id ?? field.name}
+      containerClassName={className}
+      value={field.state.value}
+      onBlur={field.handleBlur}
+      onChange={(e) => field.handleChange(e.target.value)}
+      data-testid={`field-${field.name}`}
+      feedback={<FieldErrors />}
+    />
   )
 }
 
 function TextareaField({
-  label,
-  placeholder,
-  disabled,
   id,
-  description,
-  maxLength,
-  rows = 8,
   className,
-}: {
-  label: string
-  placeholder?: string
-  disabled?: boolean
-  id?: string
-  description?: string
-  maxLength?: number
-  rows?: number
-  className?: string
-}) {
+  rows = 8,
+  ...props
+}: BoundFieldProps<ComponentProps<typeof ControlledTextareaField>>) {
   const field = useFieldContext<string>()
-  const inputId = id ?? field.name
   return (
-    <div className={cn('space-y-1.5', className)}>
-      <Label htmlFor={inputId}>{label}</Label>
-      <Textarea
-        id={inputId}
-        value={field.state.value}
-        onBlur={field.handleBlur}
-        onChange={(e) => field.handleChange(e.target.value)}
-        placeholder={placeholder}
-        disabled={disabled}
-        maxLength={maxLength}
-        rows={rows}
-        className="min-h-[200px] resize-y"
-        data-testid={`field-${field.name}`}
-      />
-      {description ? (
-        <p className="text-xs text-muted-foreground">{description}</p>
-      ) : null}
-      <FieldErrors />
-    </div>
+    <ControlledTextareaField
+      {...props}
+      id={id ?? field.name}
+      containerClassName={className}
+      rows={rows}
+      className="min-h-[200px] resize-y"
+      value={field.state.value}
+      onBlur={field.handleBlur}
+      onChange={(e) => field.handleChange(e.target.value)}
+      data-testid={`field-${field.name}`}
+      feedback={<FieldErrors />}
+    />
   )
 }
 
@@ -143,7 +108,7 @@ function SubmitButton({
   )
 }
 
-export const { useAppForm, withForm } = createFormHook({
+export const { useAppForm } = createFormHook({
   fieldContext,
   formContext,
   fieldComponents: {
@@ -154,5 +119,3 @@ export const { useAppForm, withForm } = createFormHook({
     SubmitButton,
   },
 })
-
-export { useFieldContext, useFormContext }

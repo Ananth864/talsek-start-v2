@@ -1,6 +1,5 @@
+import { adminClient, signIn } from './helpers/member'
 import { test, expect } from '@playwright/test'
-import type { Page } from '@playwright/test'
-import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 import { writeFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -23,28 +22,6 @@ test.use({
     ],
   },
 })
-
-async function signIn(page: Page) {
-  await page.goto('/signin')
-  await page.waitForLoadState('networkidle')
-  await page.getByLabel('Email').fill(process.env.E2E_EMAIL!)
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!)
-  await page.getByRole('button', { name: /sign in/i }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
-}
-
-function adminClient() {
-  const url = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !serviceKey) {
-    throw new Error(
-      'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY required to seed interview E2E',
-    )
-  }
-  return createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
 
 /** Minimal valid WebM-ish bytes — stub transcription ignores content. */
 function minimalWebm(): Buffer {
@@ -197,9 +174,14 @@ async function seedExpiredInterviewSession(jobId: string): Promise<string> {
   if (!stage) throw new Error('No stages')
 
   const email = `e2e.interview.expired.${Date.now()}@example.com`
-  const { data: candidateId } = await admin.rpc('find_or_create_candidate', {
-    candidate_email: email,
-  })
+  const { data: candidateId, error: candidateError } = await admin.rpc(
+    'find_or_create_candidate',
+    {
+      candidate_email: email,
+    },
+  )
+  if (candidateError || !candidateId)
+    throw new Error('Failed to seed candidate')
 
   const { data: application, error: appError } = await admin
     .from('job_applications')
@@ -338,17 +320,21 @@ test('applicant completes interview by token with stubbed AI', async ({
     )
 
     // Q2 ai_conversation — first answer → follow-up (stub), second → next
-    await page.getByTestId('interview-typed-answer').fill(
-      'I led a migration of our ATS from SPA to TanStack Start with AI scoring.',
-    )
+    await page
+      .getByTestId('interview-typed-answer')
+      .fill(
+        'I led a migration of our ATS from SPA to TanStack Start with AI scoring.',
+      )
     await page.getByTestId('interview-typed-submit').click()
     await expect(page.getByTestId('interview-voice')).toContainText(
       /concrete example/i,
       { timeout: 20_000 },
     )
-    await page.getByTestId('interview-typed-answer').fill(
-      'We cut resume screening latency by shipping a sync pipeline with stubs for E2E.',
-    )
+    await page
+      .getByTestId('interview-typed-answer')
+      .fill(
+        'We cut resume screening latency by shipping a sync pipeline with stubs for E2E.',
+      )
     await page.getByTestId('interview-typed-submit').click()
     await expect(page.getByTestId('interview-progress')).toContainText(
       'Question 3',

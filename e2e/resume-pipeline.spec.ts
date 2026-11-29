@@ -1,6 +1,5 @@
+import { signIn, adminClient } from './helpers/member'
 import { test, expect } from '@playwright/test'
-import type { Page } from '@playwright/test'
-import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 
 /**
@@ -11,15 +10,6 @@ import { randomUUID } from 'node:crypto'
  * live provider calls (ADR-0014 §5). Seeds a Job Application when the E2E
  * Member's selected Job has none yet — full form/email intake remains #11.
  */
-
-async function signIn(page: Page) {
-  await page.goto('/signin')
-  await page.waitForLoadState('networkidle')
-  await page.getByLabel('Email').fill(process.env.E2E_EMAIL!)
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!)
-  await page.getByRole('button', { name: /sign in/i }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
-}
 
 /** Minimal valid PDF bytes for Storage upload (content unused under stub). */
 function minimalPdf(): Uint8Array {
@@ -47,17 +37,7 @@ startxref
 }
 
 async function seedPipelineApplication(jobId: string): Promise<string> {
-  const url = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !serviceKey) {
-    throw new Error(
-      'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY required to seed pipeline E2E',
-    )
-  }
-
-  const admin = createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
+  const admin = adminClient()
 
   const { data: job, error: jobError } = await admin
     .from('jobs')

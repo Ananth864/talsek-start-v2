@@ -37,29 +37,3 @@ export function checkMeetsRequirements(
     return answer === 'yes'
   })
 }
-
-export function getRequirementsCount(
-  questionsCompleted: QuestionCompletedJson[],
-): { met: number; total: number } {
-  if (questionsCompleted.length === 0) {
-    return { met: 0, total: 0 }
-  }
-
-  const requirementQuestions = questionsCompleted.filter((q) => {
-    const questionText = q.mainQuestion.toLowerCase()
-
-    return (
-      questionText.includes('willing to work') ||
-      questionText.includes('can you join by this date') ||
-      questionText.includes('salary expectations') ||
-      questionText.includes('okay with this salary')
-    )
-  })
-
-  const metCount = requirementQuestions.filter((q) => {
-    const answer = q.mainAnswer.trim().toLowerCase()
-    return answer === 'yes'
-  }).length
-
-  return { met: metCount, total: requirementQuestions.length }
-}

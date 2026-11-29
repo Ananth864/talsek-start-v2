@@ -1,6 +1,6 @@
+import { adminClient as layoutParityAdminClient } from '../helpers/member'
 import { expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 
 /** Desktop-primary viewport for layout-parity (ADR-0030 §4). */
@@ -23,21 +23,6 @@ export async function signInAsMember(page: Page) {
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: /^sign in$/i }).click()
   await expect(page).toHaveURL(/\/dashboard/)
-}
-
-/** Admin client for layout-parity Applicant token seeding (duplicated from
- * behavioural apply/interview specs — do not import those files). */
-export function layoutParityAdminClient() {
-  const url = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !serviceKey) {
-    throw new Error(
-      'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY required for Applicant layout-parity seeding',
-    )
-  }
-  return createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
 }
 
 /** Resolve the first Job on the Member dashboard for token seeding. */
@@ -73,7 +58,7 @@ export async function ensureApplyFormToken(jobId: string): Promise<{
     throw new Error(`Failed to load job: ${jobError.message}`)
   }
 
-  if (!job.job_description_raw?.trim()) {
+  if (!job.job_description_raw.trim()) {
     await admin
       .from('jobs')
       .update({

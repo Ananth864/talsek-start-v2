@@ -1,6 +1,5 @@
+import { adminClient, signIn } from './helpers/member'
 import { test, expect } from '@playwright/test'
-import type { Page } from '@playwright/test'
-import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 
 /**
@@ -8,19 +7,6 @@ import { randomUUID } from 'node:crypto'
  * Cal booking confirmation. EMAIL_STUB / AI_PIPELINE_STUB / webhook secrets
  * are pinned by playwright.config for the default e2e target.
  */
-
-function adminClient() {
-  const url = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !serviceKey) {
-    throw new Error(
-      'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY required for notifications E2E',
-    )
-  }
-  return createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
 
 function cronSecret() {
   return process.env.CRON_SECRET && process.env.CRON_SECRET.length > 0
@@ -40,15 +26,6 @@ function calWebhookSecret() {
     process.env.CAL_WEBHOOK_SECRET.length > 0
     ? process.env.CAL_WEBHOOK_SECRET
     : 'e2e-cal-webhook-secret'
-}
-
-async function signIn(page: Page) {
-  await page.goto('/signin')
-  await page.waitForLoadState('networkidle')
-  await page.getByLabel('Email').fill(process.env.E2E_EMAIL!)
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!)
-  await page.getByRole('button', { name: /sign in/i }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
 }
 
 /** Minimal valid PDF bytes for inbound webhook attachments. */
@@ -94,7 +71,11 @@ test.describe('notifications & email', () => {
       headers: { Authorization: `Bearer ${cronSecret()}` },
     })
     expect(res.status()).toBe(200)
-    const body = await res.json()
+    const body = (await res.json()) as {
+      success: boolean
+      emails_sent: number
+      emails_failed: number
+    }
     expect(body.success).toBe(true)
     expect(typeof body.emails_sent).toBe('number')
     expect(typeof body.emails_failed).toBe('number')
@@ -239,7 +220,11 @@ test.describe('notifications & email', () => {
       })
 
       expect(res.status()).toBe(200)
-      const body = await res.json()
+      const body = (await res.json()) as {
+        status: string
+        applicationId: string
+        candidateId: string
+      }
       expect(body.status).toBe('success')
       applicationId = body.applicationId
       candidateId = body.candidateId
@@ -248,14 +233,12 @@ test.describe('notifications & email', () => {
       const { data: app } = await admin
         .from('job_applications')
         .select('id, processing_source, status, email_content')
-        .eq('id', applicationId!)
+        .eq('id', applicationId)
         .single()
 
       expect(app?.processing_source).toBe('email')
       const emailContent = app?.email_content as
-        | { email_body?: string; email_analysis?: unknown }
-        | null
-        | undefined
+        { email_body?: string; email_analysis?: unknown } | null | undefined
       expect(emailContent?.email_body).toBe(emailBody)
       // Email Analysis merges into email_content under the sync pipeline (ADR-0014).
       expect(emailContent?.email_analysis).toBeTruthy()
@@ -309,7 +292,7 @@ test.describe('notifications & email', () => {
       },
     })
     expect(res.status()).toBe(200)
-    const body = await res.json()
+    const body: unknown = await res.json()
     expect(body).toEqual({ status: 'success', sent: 1 })
   })
 })

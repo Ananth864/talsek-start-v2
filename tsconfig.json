@@ -1,7 +1,20 @@
 {
-  "include": ["**/*.ts", "**/*.tsx", "eslint.config.js", "prettier.config.js", "vite.config.js"],
-  "exclude": ["scripts/**", "node_modules", ".output", ".vercel", "**/*.test.ts"],
-  
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "assets/**/*.js",
+    "eslint.config.js",
+    "prettier.config.js",
+    "vite.config.js"
+  ],
+  "exclude": [
+    "scripts/**",
+    "node_modules",
+    ".output",
+    ".vercel",
+    "**/*.test.ts"
+  ],
+
   "compilerOptions": {
     "target": "ES2022",
     "jsx": "react-jsx",
@@ -21,6 +34,7 @@
 
     /* Linting */
     "skipLibCheck": true,
+    "allowJs": true,
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

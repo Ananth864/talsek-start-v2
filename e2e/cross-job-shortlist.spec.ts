@@ -35,13 +35,13 @@ async function findTwoShortlistableJobs(
   }
 
   const contexts: SeededJobContext[] = []
-  for (const job of jobs ?? []) {
+  for (const job of jobs) {
     const { data: stages, error: stagesError } = await admin
       .from('job_stages')
       .select('id, stage_order')
       .eq('job_id', job.id)
       .order('stage_order', { ascending: true })
-    if (stagesError || !stages || stages.length < 2) continue
+    if (stagesError || stages.length < 2) continue
     contexts.push({
       jobId: job.id,
       jobTitle: job.title,

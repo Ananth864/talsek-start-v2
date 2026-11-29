@@ -5,7 +5,6 @@ import {
   generateCandidateProfilePdf,
   sanitizeFilename,
 } from '#/lib/export-candidate-pdf'
-import { normalizedMatchScore } from '#/lib/job-applications-shared'
 import type { JobApplicationRow } from '#/server/fn/job-applications'
 import type { JobWithCompanyRow } from '#/server/fn/jobs'
 
@@ -155,9 +154,4 @@ export async function exportCandidatesToZip(
 
 export function canExport(candidates: JobApplicationRow[]): boolean {
   return candidates.length > 0
-}
-
-/** Headline score helper kept for tests / callers that prefer persisted score. */
-export function exportMatchScore(application: JobApplicationRow): number {
-  return normalizedMatchScore(application)
 }

@@ -1,3 +1,4 @@
+import { signIn, clickUntilEffect } from './helpers/member'
 import { test, expect } from '@playwright/test'
 import type { Download, Page } from '@playwright/test'
 import path from 'node:path'
@@ -7,15 +8,6 @@ import fs from 'node:fs'
  * Cross-job Candidates page: filters compose with a result count;
  * Excel and PDF-ZIP exports download.
  */
-
-async function signIn(page: Page) {
-  await page.goto('/signin')
-  await page.waitForLoadState('networkidle')
-  await page.getByLabel('Email').fill(process.env.E2E_EMAIL!)
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!)
-  await page.getByRole('button', { name: /^sign in$/i }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
-}
 
 async function openCandidatesPage(page: Page) {
   await page.getByTestId('candidates-nav').click()
@@ -69,7 +61,9 @@ test('Candidates page is reachable from the sidebar and filters drive a result c
     /\d+ candidates? found/,
   )
 
-  const countText = await page.getByTestId('candidates-result-count').innerText()
+  const countText = await page
+    .getByTestId('candidates-result-count')
+    .innerText()
   const match = countText.match(/(\d+)/)
   expect(match).toBeTruthy()
   const count = Number(match![1])
@@ -87,6 +81,7 @@ test('Candidates page is reachable from the sidebar and filters drive a result c
 })
 
 test('Excel and PDF-ZIP export download the filtered set', async ({ page }) => {
+  test.setTimeout(180_000)
   await signIn(page)
   await openCandidatesPage(page)
 
@@ -97,7 +92,9 @@ test('Excel and PDF-ZIP export download the filtered set', async ({ page }) => {
     /\d+ candidates? found/,
   )
 
-  const countText = await page.getByTestId('candidates-result-count').innerText()
+  const countText = await page
+    .getByTestId('candidates-result-count')
+    .innerText()
   const count = Number(countText.match(/(\d+)/)?.[1] ?? 0)
   if (count === 0) {
     await expect(page.getByTestId('candidates-no-results')).toBeVisible()
@@ -109,7 +106,10 @@ test('Excel and PDF-ZIP export download the filtered set', async ({ page }) => {
   await expect(page.getByTestId('candidates-export')).toBeEnabled()
 
   const excelDownload = page.waitForEvent('download')
-  await page.getByTestId('candidates-export').click()
+  await clickUntilEffect(
+    () => page.getByTestId('candidates-export'),
+    () => page.getByTestId('candidates-export-excel'),
+  )
   await page.getByTestId('candidates-export-excel').click()
   await expectDownload(excelDownload, '.xlsx')
   await expect(page.getByTestId('candidates-export-status')).toContainText(
@@ -117,7 +117,10 @@ test('Excel and PDF-ZIP export download the filtered set', async ({ page }) => {
   )
 
   const zipDownload = page.waitForEvent('download', { timeout: 120_000 })
-  await page.getByTestId('candidates-export').click()
+  await clickUntilEffect(
+    () => page.getByTestId('candidates-export'),
+    () => page.getByTestId('candidates-export-zip'),
+  )
   await page.getByTestId('candidates-export-zip').click()
   await expectDownload(zipDownload, '.zip')
   await expect(page.getByTestId('candidates-export-status')).toContainText(

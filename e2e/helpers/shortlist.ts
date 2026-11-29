@@ -1,35 +1,10 @@
-import { expect } from '@playwright/test'
-import type { Page } from '@playwright/test'
-import { createClient } from '@supabase/supabase-js'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { adminClient as shortlistAdminClient } from './member'
 
 /**
  * Shared behavioural E2E helpers for Shortlist journeys (board, cross-Job,
  * bulk). Layout-parity specs keep their own helpers under
  * `e2e/layout-parity/helpers.ts` (ADR-0030).
  */
-
-export async function signInAsE2EMember(page: Page) {
-  await page.goto('/signin')
-  await page.waitForLoadState('networkidle')
-  await page.getByLabel('Email').fill(process.env.E2E_EMAIL!)
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!)
-  await page.getByRole('button', { name: /sign in/i }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
-}
-
-export function shortlistAdminClient(): SupabaseClient {
-  const url = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !serviceKey) {
-    throw new Error(
-      'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY required for Shortlist E2E',
-    )
-  }
-  return createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
 
 /**
  * Ensure the E2E Member can Shortlist: admin role, capability flags, Reachout
@@ -178,3 +153,7 @@ export async function restoreCredits(
       .eq('company_id', companyId)
   }
 }
+
+export { adminClient as shortlistAdminClient } from './member'
+
+export { signIn as signInAsE2EMember } from './member'

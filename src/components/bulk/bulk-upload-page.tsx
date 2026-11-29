@@ -355,7 +355,11 @@ export function BulkUploadPage({ companyId }: BulkUploadPageProps) {
                 </SelectTrigger>
                 <SelectContent>
                   {jobs.map((job) => (
-                    <SelectItem key={job.id} value={job.id}>
+                    <SelectItem
+                      key={job.id}
+                      value={job.id}
+                      data-testid={`bulk-upload-job-${job.id}`}
+                    >
                       {job.title}
                     </SelectItem>
                   ))}
